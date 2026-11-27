@@ -1,0 +1,22 @@
+# Local PostgreSQL for development and tests.
+# Start: docker compose up -d     Stop: docker compose down
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: bugseed-db
+    environment:
+      POSTGRES_USER: bugseed
+      POSTGRES_PASSWORD: bugseed
+      POSTGRES_DB: notemind
+    ports:
+      - "5434:5432" # 5434 on your PC (5433 is used by Creovio), so it never clashes with another local Postgres
+    volumes:
+      - bugseed-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bugseed -d notemind"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  bugseed-db-data:

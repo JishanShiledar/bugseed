@@ -1,0 +1,23 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node / Next.js (app)
+node_modules/
+.next/
+out/
+.vercel/
+
+# Java / Maven (tests)
+target/
+allure-results/
+allure-report/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini

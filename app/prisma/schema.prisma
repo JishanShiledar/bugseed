@@ -1,0 +1,82 @@
+// NoteMind database schema.
+// Source of truth: documentation/finalized-specs-for-bugseed.md, section 5.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  FREE
+  PRO
+}
+
+enum RunStatus {
+  SUCCESS
+  FAILED
+}
+
+enum ChargedAs {
+  FREE
+  CREDITS
+  NONE
+}
+
+enum PaymentType {
+  SUBSCRIPTION
+  CREDIT_PACK
+}
+
+enum PaymentStatus {
+  SUCCEEDED
+  DECLINED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  plan         Plan      @default(FREE)
+  credits      Int       @default(0)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  runs         Run[]
+  payments     Payment[]
+
+  @@map("users")
+}
+
+model Run {
+  id             String    @id @default(cuid())
+  userId         String    @map("user_id")
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notes          String
+  result         Json?
+  status         RunStatus
+  chargedAs      ChargedAs @map("charged_as")
+  creditsUsed    Int       @default(0) @map("credits_used")
+  idempotencyKey String?   @map("idempotency_key")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@unique([userId, idempotencyKey]) // R10: same key for the same user is charged once
+  @@index([userId, createdAt])
+  @@map("runs")
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  userId      String        @map("user_id")
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        PaymentType
+  amountPaise Int           @map("amount_paise") // R12: money is always whole paise
+  gstPaise    Int           @map("gst_paise")
+  totalPaise  Int           @map("total_paise")
+  status      PaymentStatus
+  cardLast4   String        @map("card_last4")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  @@map("payments")
+}
