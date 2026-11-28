@@ -38,3 +38,17 @@ Each decision records what was chosen and why. Newest decisions go at the bottom
 | Logout without a session | **204** | The end state (logged out) is the same |
 | Token for a deleted user (after `/api/test/reset`) | **401** | Every request loads the user from the database |
 | Error codes so far | `VALIDATION_ERROR`, `INVALID_CREDENTIALS`, `UNAUTHORIZED`, `NOT_FOUND`, `EMAIL_TAKEN` | One list in `app/src/lib/errors.ts` |
+
+## D5 - Runs API details (28 Nov 2026)
+
+| Question | Decision | Why |
+|---|---|---|
+| How two requests from one user are kept apart | Each run is one transaction that starts with `SELECT ... FOR UPDATE` on the user's row | Requests from the same user wait for each other, so credits and the free limit are never counted twice. Simple to explain, no extra tables |
+| Repeated `Idempotency-Key` within 24 hours | **201** with the original `runId` and action items, plus header `Idempotent-Replay: true`; nothing is charged | "Returns the original result" (R10); the header lets tests tell a replay from a new run |
+| `Idempotency-Key` missing | Allowed; every request is a new run | The UI always sends one (R10); API clients may not |
+| Key older than 24 hours | Treated as new; the old run's key is cleared | R10 only covers 24 hours, and `(user_id, idempotency_key)` must stay unique |
+| Failed AI run | Saved as `FAILED` / `NONE` / 0 credits, **without** the key; answer **502** `AI_FAILED` | Never charged (R7); the user can retry with the same key |
+| Order of checks | 401, then 400 (notes, `X-Test-Now`), then replay, then 429 / 402, then AI | Bad input is rejected before any limit is touched |
+| History order | `created_at DESC, id DESC` | `id` breaks ties between runs with the same time, so no run is skipped or repeated (R15) |
+| Bad `page` (0, -1, `abc`, 1.5) | **400** `VALIDATION_ERROR` | Clear error instead of a guess |
+| Bad `X-Test-Now` value | **400** | A test with a typo fails loudly instead of using the real time |
