@@ -2,6 +2,7 @@ import type { Prisma, Run, User } from "@prisma/client";
 import type { NextRequest } from "next/server";
 import { extractActionItems, type ActionItem } from "@/lib/ai";
 import { getSessionUser } from "@/lib/auth";
+import { isBugOn } from "@/lib/bugs";
 import { getNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { errorResponse } from "@/lib/errors";
@@ -17,14 +18,20 @@ import { countFreeRunsToday, FREE_RUNS_PER_DAY, freeRunsLeft } from "@/lib/users
 const IDEMPOTENCY_WINDOW_MS = IDEMPOTENCY_WINDOW_HOURS * 60 * 60 * 1000;
 
 // The success body (spec section 4). Used for new runs and for repeated keys.
-async function runResponse(tx: Prisma.TransactionClient, run: Run, user: User, now: Date) {
+async function runResponse(
+  tx: Prisma.TransactionClient,
+  run: Run,
+  user: User,
+  now: Date,
+  utcDayBug: boolean,
+) {
   return {
     runId: run.id,
     actionItems: run.result as ActionItem[],
     chargedAs: run.chargedAs,
     creditsUsed: run.creditsUsed,
     creditsLeft: user.credits,
-    freeRunsLeft: await freeRunsLeft(user, now, tx),
+    freeRunsLeft: await freeRunsLeft(user, now, tx, utcDayBug),
   };
 }
 
@@ -50,7 +57,12 @@ export async function POST(request: NextRequest) {
   if (problem) {
     return errorResponse(400, "VALIDATION_ERROR", problem);
   }
-  const idempotencyKey = request.headers.get("idempotency-key")?.trim() || null;
+  // Seeded bug DOUBLE_CHARGE: the key is ignored, so a repeated request is charged again (breaks R10).
+  const idempotencyKey = isBugOn(request, "DOUBLE_CHARGE")
+    ? null
+    : request.headers.get("idempotency-key")?.trim() || null;
+  // Seeded bug UTC_DAY_RESET: the free-run day starts at 00:00 UTC instead of 00:00 IST (breaks R2).
+  const utcDayBug = isBugOn(request, "UTC_DAY_RESET");
 
   // Everything below runs in ONE transaction. The first statement locks this
   // user's row (SELECT ... FOR UPDATE), so two requests from the same user run
@@ -70,7 +82,7 @@ export async function POST(request: NextRequest) {
         if (previous) {
           const ageMs = now.getTime() - previous.createdAt.getTime();
           if (ageMs < IDEMPOTENCY_WINDOW_MS) {
-            const replay = await runResponse(tx, previous, current, now);
+            const replay = await runResponse(tx, previous, current, now, utcDayBug);
             return Response.json(replay, { status: 201, headers: { "Idempotent-Replay": "true" } });
           }
           // Older than 24 hours: the key may be used again, so free it from the old run.
@@ -82,10 +94,14 @@ export async function POST(request: NextRequest) {
       // R4 + R6 + R9: Pro plan, no daily limit, pays credits.
       let cost = 0;
       if (current.plan === "FREE") {
-        const usedToday = await countFreeRunsToday(tx, current.id, now);
-        if (usedToday >= FREE_RUNS_PER_DAY) {
+        const usedToday = await countFreeRunsToday(tx, current.id, now, utcDayBug);
+        // Seeded bug FREE_LIMIT_OFF_BY_ONE: allows 6 runs instead of 5 (breaks R1).
+        const limit = isBugOn(request, "FREE_LIMIT_OFF_BY_ONE") ? FREE_RUNS_PER_DAY + 1 : FREE_RUNS_PER_DAY;
+        if (usedToday >= limit) {
+          // Seeded bug LIMIT_STATUS_200: same error body, but status 200 instead of 429 (breaks R8).
+          const status = isBugOn(request, "LIMIT_STATUS_200") ? 200 : 429;
           return errorResponse(
-            429,
+            status,
             "DAILY_LIMIT_REACHED",
             `You have used all ${FREE_RUNS_PER_DAY} free runs for today.`,
           );
@@ -107,9 +123,21 @@ export async function POST(request: NextRequest) {
       try {
         actionItems = await extractActionItems(notes, request);
       } catch {
+        // Seeded bug CHARGE_ON_FAILURE: the failed run is charged anyway (breaks R7).
+        const chargeAnyway = isBugOn(request, "CHARGE_ON_FAILURE") && cost > 0;
         await tx.run.create({
-          data: { userId: user.id, notes, status: "FAILED", chargedAs: "NONE", createdAt: now },
+          data: {
+            userId: user.id,
+            notes,
+            status: "FAILED",
+            chargedAs: chargeAnyway ? "CREDITS" : "NONE",
+            creditsUsed: chargeAnyway ? cost : 0,
+            createdAt: now,
+          },
         });
+        if (chargeAnyway) {
+          await tx.user.update({ where: { id: user.id }, data: { credits: { decrement: cost } } });
+        }
         return errorResponse(
           502,
           "AI_FAILED",
@@ -134,7 +162,7 @@ export async function POST(request: NextRequest) {
           ? await tx.user.update({ where: { id: user.id }, data: { credits: { decrement: cost } } })
           : current;
 
-      return Response.json(await runResponse(tx, run, updatedUser, now), { status: 201 });
+      return Response.json(await runResponse(tx, run, updatedUser, now, utcDayBug), { status: 201 });
     },
     { timeout: 30_000 },
   );
@@ -153,6 +181,9 @@ export async function GET(request: NextRequest) {
     return errorResponse(400, "VALIDATION_ERROR", "page must be a whole number, 1 or more.");
   }
 
+  // Seeded bug HISTORY_PAGE_SKIP: pages after the first start one run too late,
+  // so page 2 begins at the 12th run and the 11th is never shown (breaks R15).
+  const extraSkip = isBugOn(request, "HISTORY_PAGE_SKIP") && page > 1 ? 1 : 0;
   const where = { userId: user.id };
   // Promise.all runs both queries at the same time and waits for both.
   const [runs, total] = await Promise.all([
@@ -162,7 +193,7 @@ export async function GET(request: NextRequest) {
       // without it the database may order equal rows differently on each page,
       // and a run could be skipped or repeated (exactly what R15 forbids).
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip: (page - 1) * HISTORY_PAGE_SIZE,
+      skip: (page - 1) * HISTORY_PAGE_SIZE + extraSkip,
       take: HISTORY_PAGE_SIZE,
     }),
     db.run.count({ where }),

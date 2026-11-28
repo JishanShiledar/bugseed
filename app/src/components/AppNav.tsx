@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
-// Top navigation for logged-in pages. More links are added as pages are built.
+// Top navigation for logged-in pages.
 const LINKS = [
   { href: "/assistant", label: "Assistant", testId: "nav-assistant" },
+  { href: "/history", label: "History", testId: "nav-history" },
+  { href: "/billing", label: "Billing", testId: "nav-billing" },
   { href: "/account", label: "Account", testId: "nav-account" },
+  { href: "/lab", label: "Lab", testId: "nav-lab" },
 ];
 
 export default function AppNav() {

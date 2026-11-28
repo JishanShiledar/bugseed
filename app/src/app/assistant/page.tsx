@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import AppNav from "@/components/AppNav";
+import { useActiveBug } from "@/components/useActiveBug";
 
 // /assistant (spec section 3): notes box, character counter, Run button,
 // action-items result, and credits or free runs left.
@@ -20,6 +21,7 @@ export default function AssistantPage() {
   const [running, setRunning] = useState(false);
   const [items, setItems] = useState<ActionItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const noLabelBug = useActiveBug() === "NOTES_INPUT_NO_LABEL";
 
   // Load the plan and balance once when the page opens.
   useEffect(() => {
@@ -86,17 +88,21 @@ export default function AssistantPage() {
         </div>
 
         <form onSubmit={handleRun} className="space-y-2" data-testid="run-form">
-          {/* R20: the notes box has a visible label linked by htmlFor/id. */}
-          <label htmlFor="notes" className="block text-sm font-medium text-zinc-700">
-            Meeting notes
-          </label>
+          {/* R20: the notes box has a visible label linked by htmlFor/id.
+              Seeded bug NOTES_INPUT_NO_LABEL removes it (and the placeholder, because
+              screen readers and axe would otherwise use the placeholder as the name). */}
+          {!noLabelBug && (
+            <label htmlFor="notes" className="block text-sm font-medium text-zinc-700">
+              Meeting notes
+            </label>
+          )}
           <textarea
             id="notes"
             name="notes"
             rows={10}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Riya will send the revised design to the client by next Friday..."
+            placeholder={noLabelBug ? undefined : "Riya will send the revised design to the client by next Friday..."}
             data-testid="notes-input"
             aria-describedby="char-counter"
             className="w-full rounded border border-zinc-300 p-3 text-zinc-900"

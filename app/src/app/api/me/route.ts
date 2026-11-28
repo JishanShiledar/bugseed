@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
+import { isBugOn } from "@/lib/bugs";
 import { getNow } from "@/lib/clock";
 import { errorResponse } from "@/lib/errors";
 import { freeRunsLeft, toPublicUser } from "@/lib/users";
@@ -16,5 +17,8 @@ export async function GET(request: NextRequest) {
   if (!now) {
     return errorResponse(400, "VALIDATION_ERROR", "X-Test-Now must be a valid ISO date-time.");
   }
-  return Response.json({ ...toPublicUser(user), freeRunsLeft: await freeRunsLeft(user, now) });
+  return Response.json({
+    ...toPublicUser(user),
+    freeRunsLeft: await freeRunsLeft(user, now, undefined, isBugOn(request, "UTC_DAY_RESET")),
+  });
 }

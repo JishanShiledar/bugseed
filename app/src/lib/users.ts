@@ -15,19 +15,27 @@ export function startOfIstDay(now: Date): Date {
   return new Date(istMidnightMs - IST_OFFSET_MS); // shift back to real UTC
 }
 
+// ONLY for seeded bug UTC_DAY_RESET: the day starts at 00:00 UTC (= 05:30 IST), which breaks R2.
+export function startOfUtcDay(now: Date): Date {
+  return new Date(Math.floor(now.getTime() / DAY_MS) * DAY_MS);
+}
+
 // R1 + R7: only successful free runs count toward the daily limit.
 // "client" is the normal db, or a transaction (tx) when called inside one.
+// utcDayBug is true only when seeded bug UTC_DAY_RESET is switched on.
 export function countFreeRunsToday(
   client: Prisma.TransactionClient,
   userId: string,
   now: Date,
+  utcDayBug = false,
 ): Promise<number> {
+  const dayStart = utcDayBug ? startOfUtcDay(now) : startOfIstDay(now);
   return client.run.count({
     where: {
       userId,
       status: "SUCCESS",
       chargedAs: "FREE",
-      createdAt: { gte: startOfIstDay(now) },
+      createdAt: { gte: dayStart },
     },
   });
 }
@@ -37,11 +45,12 @@ export async function freeRunsLeft(
   user: User,
   now: Date,
   client: Prisma.TransactionClient = db,
+  utcDayBug = false,
 ): Promise<number | null> {
   if (user.plan !== "FREE") {
     return null;
   }
-  const usedToday = await countFreeRunsToday(client, user.id, now);
+  const usedToday = await countFreeRunsToday(client, user.id, now, utcDayBug);
   return Math.max(FREE_RUNS_PER_DAY - usedToday, 0);
 }
 
