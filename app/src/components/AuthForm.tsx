@@ -54,8 +54,8 @@ export default function AuthForm({ mode }: { mode: Mode }) {
         setError(body?.error?.message ?? "Something went wrong. Please try again.");
         return;
       }
-      // After sign up go to log in; after log in the cookie is set, go to the account.
-      router.push(mode === "signup" ? "/login" : "/account");
+      // After sign up go to log in; after log in the cookie is set, go to the assistant.
+      router.push(mode === "signup" ? "/login" : "/assistant");
     } catch {
       setError("Could not reach the server. Please try again.");
     } finally {
