@@ -26,3 +26,15 @@ Each decision records what was chosen and why. Newest decisions go at the bottom
 **Decision:** Local Postgres runs in Docker on port **5434** (`docker-compose.yml`).
 
 **Why:** Port 5433 is already used by the Creovio database container on the same machine. A separate port keeps the two projects fully independent.
+
+## D4 - Account API details not fixed by the spec (28 Nov 2026)
+
+| Question | Decision | Why |
+|---|---|---|
+| `freeRunsLeft` for Pro users | `null` | Pro has no daily limit (R6); `0` would wrongly suggest "blocked" |
+| Email case | Trimmed and lower-cased on sign up and log in | `Free@Test.dev` and `free@test.dev` are one account, so a duplicate in another case is still 409 |
+| Login with a malformed body (not JSON, missing field) | **400** `VALIDATION_ERROR` | It is bad input, not wrong credentials; 401 is kept for R19 |
+| Unknown email vs wrong password | Same **401** `INVALID_CREDENTIALS` and message | Does not reveal which emails have accounts |
+| Logout without a session | **204** | The end state (logged out) is the same |
+| Token for a deleted user (after `/api/test/reset`) | **401** | Every request loads the user from the database |
+| Error codes so far | `VALIDATION_ERROR`, `INVALID_CREDENTIALS`, `UNAUTHORIZED`, `NOT_FOUND`, `EMAIL_TAKEN` | One list in `app/src/lib/errors.ts` |
