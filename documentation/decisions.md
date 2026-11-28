@@ -52,3 +52,23 @@ Each decision records what was chosen and why. Newest decisions go at the bottom
 | History order | `created_at DESC, id DESC` | `id` breaks ties between runs with the same time, so no run is skipped or repeated (R15) |
 | Bad `page` (0, -1, `abc`, 1.5) | **400** `VALIDATION_ERROR` | Clear error instead of a guess |
 | Bad `X-Test-Now` value | **400** | A test with a typo fails loudly instead of using the real time |
+
+## D6 - Hosting the live site (28 Nov 2026)
+
+**Decision:** Vercel (existing account, Hobby plan) with a Neon Postgres database created from Vercel's Storage tab. Not Cloudflare D1.
+
+**Why:**
+- D1 is SQLite and is used from Cloudflare Workers. NoteMind needs Postgres row locks (`SELECT ... FOR UPDATE`) for credits and limits (D5), and local and CI already run Postgres.
+- Creating Neon from inside Vercel needs no new account and fills in `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) automatically.
+
+**How:** Vercel project root `app/`, build command `npm run vercel-build` (applies migrations with `prisma migrate deploy`, then `next build`). `prisma generate` runs on install (`postinstall`). Live settings: `TEST_MODE=false`, `AI_MODE=mock` until the Gemini part, and a long random `JWT_SECRET`.
+
+## D7 - Seeded bug details (28 Nov 2026)
+
+| Bug | How it is planted |
+|---|---|
+| `DOWNGRADE_KEEPS_PRO` | Export checks "has ever paid for Pro" instead of the current plan |
+| `CHARGE_ON_FAILURE` | Charges Pro credits on a failed run (Free runs have no credit cost) |
+| `HISTORY_XSS` | Notes inserted with `dangerouslySetInnerHTML`. Note: a `<script>` tag inserted this way does not run in browsers, so tests should use an `<img src=x onerror=...>` payload or check that the notes text is shown exactly |
+| `NOTES_INPUT_NO_LABEL` | Removes the label **and** the placeholder, because axe accepts a placeholder as an accessible name |
+| Unknown bug id in the cookie | Ignored: the app stays correct |

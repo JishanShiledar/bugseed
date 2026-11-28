@@ -5,9 +5,14 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// url:       used by the running app. On Vercel this is Neon's pooled connection.
+// directUrl: used only by "prisma migrate". Migrations need a direct (not pooled)
+//            connection. Neon's Vercel integration names it DATABASE_URL_UNPOOLED.
+//            Locally both point at the same Docker database.
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 enum Plan {

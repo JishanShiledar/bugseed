@@ -59,7 +59,7 @@ export default function LabPage() {
                       type="button"
                       onClick={() => setActiveBug(bug.id)}
                       data-testid={`activate-${bug.id}`}
-                      className="rounded border border-zinc-300 px-3 py-1 text-zinc-900"
+                      className="whitespace-nowrap rounded border border-zinc-300 px-3 py-1 text-zinc-900"
                     >
                       Switch on
                     </button>
