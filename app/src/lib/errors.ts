@@ -8,9 +8,12 @@ export type ErrorCode =
   | "VALIDATION_ERROR" // 400: bad or missing input (R5, R18)
   | "INVALID_CREDENTIALS" // 401: wrong email or password (R19)
   | "UNAUTHORIZED" // 401: no valid session (R19)
+  | "INSUFFICIENT_CREDITS" // 402: Pro user without enough credits (R9)
   | "NOT_FOUND" // 404
   | "EMAIL_TAKEN" // 409: duplicate email on sign up (R18)
-  | "INTERNAL_ERROR"; // 500
+  | "DAILY_LIMIT_REACHED" // 429: Free user used all 5 runs today (R8)
+  | "INTERNAL_ERROR" // 500
+  | "AI_FAILED"; // 502: the AI did not answer; nothing was charged (R7)
 
 export function errorResponse(status: number, code: ErrorCode, message: string): Response {
   return Response.json({ error: { code, message } }, { status });

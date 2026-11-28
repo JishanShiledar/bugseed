@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
+import { getNow } from "@/lib/clock";
 import { errorResponse } from "@/lib/errors";
 import { freeRunsLeft, toPublicUser } from "@/lib/users";
 
@@ -11,5 +12,9 @@ export async function GET(request: NextRequest) {
   if (!user) {
     return errorResponse(401, "UNAUTHORIZED", "Log in to continue.");
   }
-  return Response.json({ ...toPublicUser(user), freeRunsLeft: await freeRunsLeft(user) });
+  const now = getNow(request);
+  if (!now) {
+    return errorResponse(400, "VALIDATION_ERROR", "X-Test-Now must be a valid ISO date-time.");
+  }
+  return Response.json({ ...toPublicUser(user), freeRunsLeft: await freeRunsLeft(user, now) });
 }

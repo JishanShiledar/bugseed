@@ -1,4 +1,4 @@
-import type { User } from "@prisma/client";
+import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
 
 export const FREE_RUNS_PER_DAY = 5; // R1
@@ -16,19 +16,32 @@ export function startOfIstDay(now: Date): Date {
 }
 
 // R1 + R7: only successful free runs count toward the daily limit.
-// Pro users have no daily limit (R6), so they get null.
-export async function freeRunsLeft(user: User, now: Date = new Date()): Promise<number | null> {
-  if (user.plan !== "FREE") {
-    return null;
-  }
-  const usedToday = await db.run.count({
+// "client" is the normal db, or a transaction (tx) when called inside one.
+export function countFreeRunsToday(
+  client: Prisma.TransactionClient,
+  userId: string,
+  now: Date,
+): Promise<number> {
+  return client.run.count({
     where: {
-      userId: user.id,
+      userId,
       status: "SUCCESS",
       chargedAs: "FREE",
       createdAt: { gte: startOfIstDay(now) },
     },
   });
+}
+
+// Free users: how many free runs are left today. Pro users: null (no daily limit, R6).
+export async function freeRunsLeft(
+  user: User,
+  now: Date,
+  client: Prisma.TransactionClient = db,
+): Promise<number | null> {
+  if (user.plan !== "FREE") {
+    return null;
+  }
+  const usedToday = await countFreeRunsToday(client, user.id, now);
   return Math.max(FREE_RUNS_PER_DAY - usedToday, 0);
 }
 
