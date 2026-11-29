@@ -3,6 +3,8 @@
 [![CI](https://github.com/JishanShiledar/bugseed/actions/workflows/ci.yml/badge.svg)](https://github.com/JishanShiledar/bugseed/actions/workflows/ci.yml)
 [![Mutation run](https://github.com/JishanShiledar/bugseed/actions/workflows/mutation.yml/badge.svg)](https://github.com/JishanShiledar/bugseed/actions/workflows/mutation.yml)
 
+**Live demo:** [bugseed.vercel.app](https://bugseed.vercel.app) (NoteMind with the real Gemini AI; test cards only, please do not paste confidential notes)
+
 > Green tests do not prove a suite catches bugs. BugSeed plants 10 known bugs in a real app, runs the test suite once per bug, and measures how many the suite catches.
 
 | Result | |

@@ -114,3 +114,11 @@ Each decision records what was chosen and why. Newest decisions go at the bottom
 | Testing without a key | `GEMINI_API_URL` can point the app at a fake Gemini server | Every failure case was checked locally (26 checks) without calling Google |
 | CI | Stays on `AI_MODE=mock` | Tests must be fast, free and repeatable; EvalForge is where the real AI is tested |
 | Notice on the Assistant page | "Do not paste confidential notes" | On the free tier, Google may use prompts to improve its products |
+
+## D11 - Live hosting details (29 Nov 2026)
+
+| Question | Decision | Why |
+|---|---|---|
+| Database | A separate Neon account and project (`bugseed`), region Singapore; not Vercel Storage | Fully separate from the owner's other projects; Mumbai was not offered, Singapore is the closest |
+| Server region | `app/vercel.json` sets `"regions": ["sin1"]` | The first deploy ran in Washington (`iad1`), so every database call crossed the world: about 0.7 s for a health check. The region is in the code, so every deploy uses it |
+| Live settings | `TEST_MODE=false`, `AI_MODE=gemini`, `GEMINI_MODEL=gemini-3.5-flash-lite`, key and database strings only in Vercel | Checked live: test hooks ignored, real AI answers, secure cookie |

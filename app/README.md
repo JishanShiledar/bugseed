@@ -2,6 +2,8 @@
 
 The app under test in [BugSeed](../README.md). Paste meeting notes and get the action items back (task, owner, due date). Free users get 5 runs a day; Pro users pay credits per run.
 
+**Live:** [bugseed.vercel.app](https://bugseed.vercel.app). Hosted on Vercel (function region Singapore, set in `vercel.json`) with a Neon Postgres database in Singapore.
+
 Every behaviour follows a rule in [the spec](../documentation/finalized-specs-for-bugseed.md) (R1 to R20).
 
 ## Run it
