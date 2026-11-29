@@ -1,0 +1,126 @@
+# Mutation run: does the suite really catch bugs?
+# For each seeded bug (spec section 8): switch it on, run the whole suite, and expect
+# at least one test to FAIL. A failing test here is good news: the bug was "killed".
+# A "baseline" job runs the same suite with no bug and must pass completely.
+# The report job turns all results into the bug-kill report (job summary + artifact).
+name: Mutation run
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button on the Actions tab
+
+# A newer push makes an older, still-running mutation run pointless.
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bugs:
+    name: List seeded bugs
+    runs-on: ubuntu-latest
+    outputs:
+      ids: ${{ steps.list.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Read from the app's own bug list (app/src/lib/bugs.ts), so a new bug is picked up automatically.
+      - id: list
+        run: echo "ids=$(java tests/scripts/BugKill.java matrix app/src/lib/bugs.ts)" >> "$GITHUB_OUTPUT"
+
+  suite:
+    name: ${{ matrix.bug == 'NONE' && 'Baseline (no bug)' || matrix.bug }}
+    needs: bugs
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # one surviving bug must not cancel the other jobs
+      matrix:
+        bug: ${{ fromJSON(needs.bugs.outputs.ids) }}
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: bugseed
+          POSTGRES_PASSWORD: bugseed
+          POSTGRES_DB: notemind
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U bugseed -d notemind"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://bugseed:bugseed@localhost:5434/notemind
+      DATABASE_URL_UNPOOLED: postgresql://bugseed:bugseed@localhost:5434/notemind
+      JWT_SECRET: ci-only-secret-used-nowhere-else
+      AI_MODE: mock
+      TEST_MODE: "true"
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/start-notemind
+
+      # Test failures are expected here, so Maven must not stop the job; the next step decides.
+      - name: Run suite
+        working-directory: tests
+        env:
+          BUG: ${{ matrix.bug == 'NONE' && '' || matrix.bug }}
+        run: mvn -B test -Dbug="$BUG" -Dmaven.test.failure.ignore=true
+
+      # Killed (or baseline passed) -> job green. Survived, baseline failed, or no results -> job red.
+      - name: Check result
+        if: always()
+        run: >-
+          java tests/scripts/BugKill.java result "${{ matrix.bug }}" app/src/lib/bugs.ts
+          tests/target/surefire-reports/testng-results.xml "results/result-${{ matrix.bug }}.properties"
+
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: result-${{ matrix.bug }}
+          path: results/
+          retention-days: 14
+
+  report:
+    name: Bug-kill report
+    needs: suite
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: result-*
+          path: results
+          merge-multiple: true
+
+      - name: Build report
+        run: |
+          status=0
+          java tests/scripts/BugKill.java report results app/src/lib/bugs.ts bug-kill-report.md || status=$?
+          cat bug-kill-report.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: bug-kill-report
+          path: bug-kill-report.md
+          retention-days: 30
