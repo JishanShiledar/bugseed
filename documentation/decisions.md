@@ -86,3 +86,17 @@ Each decision records what was chosen and why. Newest decisions go at the bottom
 | Order | Tests run one at a time (`parallel="none"`) | One shared app and database; the full suite still runs in about one minute |
 | Library versions | Surefire 3.5.x (3.6 runs TestNG on the JUnit Platform and no longer reads `testng.xml`); Cucumber 7 | Keeps one `testng.xml` for the whole suite; Cucumber 7 is the widely used stable line |
 | Reports | Allure (TestNG results with every API request and response attached, screenshots on UI failures) and the Cucumber HTML report for the BDD steps | Allure's Cucumber plugin together with its TestNG listener would report each scenario twice |
+
+## D9 - Mutation run (29 Nov 2026)
+
+| Question | Decision | Why |
+|---|---|---|
+| When is a bug "killed"? | When at least one test fails with that bug switched on | The question is "would the suite notice this bug?", and one red test is enough to stop a release |
+| Baseline | Every mutation run also runs the suite with no bug, and it must pass completely | If the suite already fails on the correct app, a "kill" would mean nothing |
+| Missing results | Counted as an error, never as a kill | A suite that did not even start must not look like a caught bug |
+| Where the bug list comes from | Read from `app/src/lib/bugs.ts` (the app's own switchboard) | One source of truth; a new bug joins the run without editing the workflow |
+| Job layout | One GitHub Actions job per bug plus the baseline, in parallel (`fail-fast: false`), then a report job | About 5 minutes for the whole run instead of 11 in a row; one surviving bug does not cancel the rest |
+| Job colour | Green = killed (or baseline passed), red = survived | A red job points straight at the missing test |
+| Decision and report tool | `tests/scripts/BugKill.java`, plain JDK, run as `java BugKill.java` | Same language as the suite; no build or extra library needed in the workflow |
+| Shared app setup | `.github/actions/start-notemind`, used by both CI and the mutation run | Both runs start the app in exactly the same way |
+| Second test for every bug | Added for bugs 4, 5 and 8 (each had only one) | A bug caught by a single test is one careless edit away from surviving |

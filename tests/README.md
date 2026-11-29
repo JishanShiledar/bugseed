@@ -52,15 +52,45 @@ mvn allure:serve                      # open the Allure report
 | R4 | 1 credit per started 1,000 characters | `RunsApiTest.proRunCostsCreditsByLength`, `AssistantUiTest.proUserSeesRunCost` |
 | R5 | Notes 1 to 5,000 characters after trimming | `RunsApiTest.invalidNotesAreRejected`, `AssistantUiTest.runIsDisabledForBlankNotes` |
 | R6 | No daily limit on Pro | `RunsApiTest.proHasNoDailyLimit` |
-| R7 | Failed AI runs are never charged or counted | `FailedRunApiTest` |
+| R7 | Failed AI runs are never charged or counted, also when retried | `FailedRunApiTest` |
 | R9 | 402 when credits run out | `RunsApiTest.notEnoughCreditsIsRejected` |
 | R10 | Same Idempotency-Key is charged once, also on a double click | `IdempotencyApiTest` |
 | R11 | Credit pack prices, Pro only | `BillingApiTest`, `BillingUiTest.creditPackReceiptShowsPaise` |
 | R12 | GST to the paisa | `BillingApiTest`, `BillingUiTest` |
 | R13 | Test cards: success, declined (402), other (400) | `BillingApiTest`, `BillingUiTest`, `upgrade_to_pro.feature` |
-| R14 | Downgrade is immediate, credits kept | `DowngradeExportApiTest.downgradeIsImmediateAndKeepsCredits` |
+| R14 | Downgrade is immediate, credits kept | `DowngradeExportApiTest.downgradeIsImmediateAndKeepsCredits`, `BillingUiTest.downgradeBlocksExportAtOnce` |
 | R15 | 10 per page, newest first, nothing skipped | `HistoryApiTest`, `HistoryUiTest.secondPageShowsTheRest` |
-| R16 | Notes shown as plain text, never executed | `HistoryUiTest.notesAreShownAsPlainText` |
+| R16 | Notes shown as plain text, never executed | `HistoryUiTest.notesAreShownAsPlainText`, `markupInNotesIsNotRendered` |
 | R17 | CSV export is Pro only | `DowngradeExportApiTest`, `HistoryUiTest.exportButtonIsProOnly` |
 | R18, R19 | Sign up and log in rules, 401 without a session | `AuthApiTest`, `AuthUiTest`, `signup_to_first_run.feature` |
 | R20 | Accessible labels, WCAG 2.1 AA | `AccessibilityTest` (8 pages), `AssistantUiTest.notesBoxHasLabel` |
+
+## Mutation run: does the suite catch bugs?
+
+Green tests alone prove nothing. The mutation run switches each seeded bug on (spec section 8), runs the whole suite, and expects **at least one test to fail**. A bug that makes a test fail is **killed**; a bug that leaves the suite green **survived** and shows a missing test.
+
+| Where | How |
+|---|---|
+| GitHub | Workflow [Mutation run](../.github/workflows/mutation.yml), on every push to `main` or with "Run workflow". One job per bug plus a baseline job with no bug, all in parallel. The **bug-kill report** is on the run's summary page and saved as an artifact. |
+| Local | `bash tests/scripts/run-mutation.sh` (app must be running, about 1 minute per bug). Writes `tests/target/bug-kill-report.md`. |
+
+Rules of the run:
+- The bug list is read from the app's own `app/src/lib/bugs.ts`, so a new seeded bug joins the run without editing the workflow.
+- **Baseline first:** with no bug, the suite must pass completely, otherwise a "kill" means nothing.
+- A job is green when its bug is killed, red when it survives. Missing results (the suite did not start) count as an error, never as a kill.
+- `tests/scripts/BugKill.java` makes the decision and writes the report. It uses only the JDK and runs without a build: `java tests/scripts/BugKill.java`.
+
+Every bug is caught by at least two tests:
+
+| # | Bug | Caught by |
+|---|---|---|
+| 1 | `DOUBLE_CHARGE` | `IdempotencyApiTest` (repeated key, double click) |
+| 2 | `FREE_LIMIT_OFF_BY_ONE` | `FreeLimitApiTest` (2 tests), BDD free limit |
+| 3 | `UTC_DAY_RESET` | `FreeLimitApiTest.limitResetsAtMidnightIst`, BDD free limit |
+| 4 | `CHARGE_ON_FAILURE` | `FailedRunApiTest` (failed run, retry after failure) |
+| 5 | `DOWNGRADE_KEEPS_PRO` | `DowngradeExportApiTest`, `BillingUiTest.downgradeBlocksExportAtOnce` |
+| 6 | `GST_ROUNDING` | `BillingApiTest` (3 runs), `BillingUiTest` (2 tests), BDD upgrade |
+| 7 | `HISTORY_PAGE_SKIP` | `HistoryApiTest`, `HistoryUiTest.secondPageShowsTheRest` |
+| 8 | `HISTORY_XSS` | `HistoryUiTest` (script payload, HTML tags) |
+| 9 | `LIMIT_STATUS_200` | `FreeLimitApiTest` (2 tests), BDD free limit |
+| 10 | `NOTES_INPUT_NO_LABEL` | `AccessibilityTest` (axe on `/assistant`), `AssistantUiTest.notesBoxHasLabel` |
