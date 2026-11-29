@@ -107,6 +107,9 @@ export default function AssistantPage() {
             aria-describedby="char-counter"
             className="w-full rounded border border-zinc-300 p-3 text-zinc-900"
           />
+          <p data-testid="notes-privacy" className="text-xs text-zinc-600">
+            Demo app: please do not paste confidential notes. Notes may be sent to an AI provider.
+          </p>
           <div className="flex items-center justify-between text-sm">
             <span
               id="char-counter"

@@ -14,6 +14,7 @@ import {
   toHistoryItem,
 } from "@/lib/runs";
 import { countFreeRunsToday, FREE_RUNS_PER_DAY, freeRunsLeft } from "@/lib/users";
+import { DEFAULT_PROMPT_VERSION, isPromptVersion, PROMPT_VERSIONS } from "@/lib/prompts";
 
 const IDEMPOTENCY_WINDOW_MS = IDEMPOTENCY_WINDOW_HOURS * 60 * 60 * 1000;
 
@@ -35,8 +36,8 @@ async function runResponse(
   };
 }
 
-// POST /api/runs   body: { notes }   header: Idempotency-Key (optional)
-// 201 new run | 400 bad notes (R5) | 401 | 402 no credits (R9) | 429 daily limit (R8)
+// POST /api/runs   body: { notes }   headers: Idempotency-Key, X-Prompt-Version (both optional)
+// 201 new run | 400 bad notes (R5) or prompt version | 401 | 402 no credits (R9) | 429 daily limit (R8)
 // 502 AI failed, nothing charged (R7)
 export async function POST(request: NextRequest) {
   const user = await getSessionUser(request);
@@ -56,6 +57,16 @@ export async function POST(request: NextRequest) {
   const problem = notesError(notes);
   if (problem) {
     return errorResponse(400, "VALIDATION_ERROR", problem);
+  }
+  // Spec section 6: header X-Prompt-Version picks the prompt (v1 default, v2).
+  // An unknown version is 400, so a typo in a test never silently uses v1.
+  const promptVersion = request.headers.get("x-prompt-version")?.trim() || DEFAULT_PROMPT_VERSION;
+  if (!isPromptVersion(promptVersion)) {
+    return errorResponse(
+      400,
+      "VALIDATION_ERROR",
+      `X-Prompt-Version must be one of: ${PROMPT_VERSIONS.join(", ")}.`,
+    );
   }
   // Seeded bug DOUBLE_CHARGE: the key is ignored, so a repeated request is charged again (breaks R10).
   const idempotencyKey = isBugOn(request, "DOUBLE_CHARGE")
@@ -121,7 +132,7 @@ export async function POST(request: NextRequest) {
       // and does not count toward the free limit (only SUCCESS runs are counted).
       let actionItems: ActionItem[];
       try {
-        actionItems = await extractActionItems(notes, request);
+        actionItems = await extractActionItems(notes, request, promptVersion, now);
       } catch {
         // Seeded bug CHARGE_ON_FAILURE: the failed run is charged anyway (breaks R7).
         const chargeAnyway = isBugOn(request, "CHARGE_ON_FAILURE") && cost > 0;
@@ -162,7 +173,11 @@ export async function POST(request: NextRequest) {
           ? await tx.user.update({ where: { id: user.id }, data: { credits: { decrement: cost } } })
           : current;
 
-      return Response.json(await runResponse(tx, run, updatedUser, now, utcDayBug), { status: 201 });
+      // X-Prompt-Version tells API clients (EvalForge) which prompt produced this answer.
+      return Response.json(await runResponse(tx, run, updatedUser, now, utcDayBug), {
+        status: 201,
+        headers: { "X-Prompt-Version": promptVersion },
+      });
     },
     { timeout: 30_000 },
   );
