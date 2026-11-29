@@ -18,6 +18,7 @@ public final class RunRequest {
     private String testNow;
     private String idempotencyKey;
     private boolean aiFails;
+    private String promptVersion;
 
     private RunRequest(Session session) {
         this.session = session;
@@ -44,6 +45,12 @@ public final class RunRequest {
         return this;
     }
 
+    /** Header X-Prompt-Version (spec section 6); null sends no header. */
+    public RunRequest promptVersion(String version) {
+        this.promptVersion = version;
+        return this;
+    }
+
     /** Make the mock AI fail (header X-Mock-AI: fail, test mode only). */
     public RunRequest aiFails() {
         this.aiFails = true;
@@ -60,6 +67,9 @@ public final class RunRequest {
         }
         if (aiFails) {
             request.header("X-Mock-AI", "fail");
+        }
+        if (promptVersion != null) {
+            request.header("X-Prompt-Version", promptVersion);
         }
         return request.post("/api/runs");
     }

@@ -36,6 +36,36 @@ public class RunsApiTest {
     }
 
     @DataProvider
+    public Object[][] promptVersions() {
+        return new Object[][] {
+                // header sent (null = none), version the app must report
+                {null, "v1"},
+                {"v1", "v1"},
+                {"v2", "v2"},
+        };
+    }
+
+    @Test(dataProvider = "promptVersions", description = "Spec section 6: X-Prompt-Version picks the prompt, v1 by default")
+    public void promptVersionIsReported(String sent, String expected) {
+        Session user = Accounts.newFreeUser();
+
+        RunRequest.as(user).promptVersion(sent).send().then()
+                .statusCode(201)
+                .header("X-Prompt-Version", expected);
+    }
+
+    @Test(description = "Spec section 6: an unknown prompt version is 400 and nothing is used up")
+    public void unknownPromptVersionIsRejected() {
+        Session user = Accounts.newFreeUser();
+
+        RunRequest.as(user).promptVersion("v9").send().then()
+                .statusCode(400).body("error.code", equalTo("VALIDATION_ERROR"));
+
+        assertThat(Db.runCount(user.userId())).as("runs saved").isZero();
+        Accounts.me(user).then().body("freeRunsLeft", equalTo(5));
+    }
+
+    @DataProvider
     public Object[][] invalidNotes() {
         return new Object[][] {
                 {"empty", ""},
