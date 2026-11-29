@@ -100,3 +100,17 @@ Each decision records what was chosen and why. Newest decisions go at the bottom
 | Decision and report tool | `tests/scripts/BugKill.java`, plain JDK, run as `java BugKill.java` | Same language as the suite; no build or extra library needed in the workflow |
 | Shared app setup | `.github/actions/start-notemind`, used by both CI and the mutation run | Both runs start the app in exactly the same way |
 | Second test for every bug | Added for bugs 4, 5 and 8 (each had only one) | A bug caught by a single test is one careless edit away from surviving |
+
+## D10 - Real AI with Gemini (29 Nov 2026)
+
+| Question | Decision | Why |
+|---|---|---|
+| How the JSON answer is enforced | Ask for `application/json` and describe the exact shape in the prompt; the app then checks every field itself | The response-schema fields in Gemini's docs were not clear enough to rely on; our own check works with any model and is what the tests depend on |
+| Answer that fails the check | Treated as an AI failure: 502 `AI_FAILED`, not charged | The user never pays for a broken answer (R7) |
+| Model | `GEMINI_MODEL` setting, default `gemini-3.5-flash-lite` (listed as stable) | Models change often; a new one needs no code change |
+| API key | Header `x-goog-api-key`, from `GEMINI_API_KEY` only | A key in the URL can end up in logs; the key never goes in code, chat or git |
+| Timeout | 20 seconds | The run transaction allows 30 seconds in total |
+| Errors and logs | Only the HTTP status or reason goes into an error, never the notes or the response body | Notes can be private |
+| Testing without a key | `GEMINI_API_URL` can point the app at a fake Gemini server | Every failure case was checked locally (26 checks) without calling Google |
+| CI | Stays on `AI_MODE=mock` | Tests must be fast, free and repeatable; EvalForge is where the real AI is tested |
+| Notice on the Assistant page | "Do not paste confidential notes" | On the free tier, Google may use prompts to improve its products |

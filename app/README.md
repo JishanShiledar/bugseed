@@ -21,7 +21,10 @@ npm run dev                   # http://localhost:3000 (or: npm run build && npm 
 | `DATABASE_URL` | local Docker Postgres | Neon (pooled) | Database for the app |
 | `DATABASE_URL_UNPOOLED` | same as above | Neon (direct) | Used by migrations |
 | `JWT_SECRET` | any text | long random value | Signs login tokens |
-| `AI_MODE` | `mock` | `mock` | `mock` returns a fixed answer instantly |
+| `AI_MODE` | `mock` | `gemini` | `mock` returns a fixed answer instantly; `gemini` calls Google Gemini |
+| `GEMINI_API_KEY` | empty | from Google AI Studio | Only for `gemini`. Never commit it |
+| `GEMINI_MODEL` | empty | optional | Model id, default `gemini-3.5-flash-lite` |
+| `GEMINI_API_URL` | empty | empty | Only to point the app at a fake Gemini server in tests |
 | `TEST_MODE` | `true` | `false` | Turns the test hooks on or off |
 
 ## Pages
@@ -41,7 +44,7 @@ npm run dev                   # http://localhost:3000 (or: npm run build && npm 
 |---|---|---|
 | POST | `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout` | Accounts (login returns a token and sets a cookie) |
 | GET | `/api/me` | Plan, credits, free runs left |
-| POST | `/api/runs` | Run the AI on notes (`Idempotency-Key` header supported) |
+| POST | `/api/runs` | Run the AI on notes (headers `Idempotency-Key`, `X-Prompt-Version: v1` or `v2`) |
 | GET | `/api/runs?page=1`, `/api/runs/export` | History, CSV export (Pro) |
 | POST | `/api/billing/subscribe`, `/api/billing/credit-packs`, `/api/billing/downgrade` | Billing |
 | GET | `/api/health` | App and database status |

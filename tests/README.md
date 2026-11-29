@@ -62,6 +62,7 @@ mvn allure:serve                      # open the Allure report
 | R15 | 10 per page, newest first, nothing skipped | `HistoryApiTest`, `HistoryUiTest.secondPageShowsTheRest` |
 | R16 | Notes shown as plain text, never executed | `HistoryUiTest.notesAreShownAsPlainText`, `markupInNotesIsNotRendered` |
 | R17 | CSV export is Pro only | `DowngradeExportApiTest`, `HistoryUiTest.exportButtonIsProOnly` |
+| Spec 6 | `X-Prompt-Version`: v1 default, v2, unknown is 400 | `RunsApiTest.promptVersionIsReported`, `unknownPromptVersionIsRejected` |
 | R18, R19 | Sign up and log in rules, 401 without a session | `AuthApiTest`, `AuthUiTest`, `signup_to_first_run.feature` |
 | R20 | Accessible labels, WCAG 2.1 AA | `AccessibilityTest` (8 pages), `AssistantUiTest.notesBoxHasLabel` |
 

@@ -8,7 +8,7 @@
 | Result | |
 |---|---|
 | **Kill score** | **10 of 10 seeded bugs caught**, each by at least 2 tests |
-| Test suite | 74 test runs: API, UI, BDD and accessibility, about 1 minute |
+| Test suite | 78 test runs: API, UI, BDD and accessibility, about 1 minute |
 | Baseline | All tests pass on the correct app |
 | Runs on | Every push: CI job + mutation run (one GitHub Actions job per bug) |
 
@@ -100,7 +100,7 @@ Which test catches which bug: [tests/README.md](tests/README.md#mutation-run-doe
 
 | Layer | Tools | Runs | Examples |
 |---|---|---|---|
-| API | REST Assured, TestNG, AssertJ, JDBC | 47 | Credit cost per 1,000 characters, IST midnight reset with a test clock, a real double click with two parallel requests, GST to the paisa |
+| API | REST Assured, TestNG, AssertJ, JDBC | 51 | Credit cost per 1,000 characters, IST midnight reset with a test clock, a real double click with two parallel requests, GST to the paisa |
 | UI | Selenium 4, Page Object Model | 15 | Sign up and log in, run notes, XSS payloads shown as text, GST receipts, paging |
 | Accessibility | axe-core, WCAG 2.1 AA | 8 | Every page scanned |
 | BDD | Cucumber 7 | 4 | Sign up to first run, upgrade to Pro, free daily limit |
@@ -117,7 +117,7 @@ Details and the rule-by-rule coverage table: [tests/README.md](tests/README.md).
 
 | Area | Choice |
 |---|---|
-| App | Next.js 16 + TypeScript, Prisma, PostgreSQL, JWT login, mock AI |
+| App | Next.js 16 + TypeScript, Prisma, PostgreSQL, JWT login, Google Gemini (prompt v1 and v2) or a mock AI |
 | Tests | Java 21, Maven, TestNG, REST Assured, Selenium 4, Cucumber 7, axe-core, AssertJ |
 | Reports | Allure, Cucumber HTML, bug-kill report (`tests/scripts/BugKill.java`) |
 | CI | GitHub Actions: Postgres service, app in test mode, suite, Allure artifact, mutation matrix |
