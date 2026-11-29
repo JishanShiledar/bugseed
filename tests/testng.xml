@@ -1,0 +1,34 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  The whole BugSeed suite. Tests run one after the other (parallel="none"):
+  every test creates its own users, but the app and database are shared.
+-->
+<suite name="BugSeed" parallel="none" verbose="1">
+    <listeners>
+        <listener class-name="dev.bugseed.support.SuiteSetup"/>
+    </listeners>
+
+    <test name="API">
+        <packages>
+            <package name="dev.bugseed.api"/>
+        </packages>
+    </test>
+
+    <test name="UI">
+        <packages>
+            <package name="dev.bugseed.ui.tests"/>
+        </packages>
+    </test>
+
+    <test name="Accessibility">
+        <packages>
+            <package name="dev.bugseed.a11y"/>
+        </packages>
+    </test>
+
+    <test name="BDD">
+        <classes>
+            <class name="dev.bugseed.bdd.CucumberRunner"/>
+        </classes>
+    </test>
+</suite>
