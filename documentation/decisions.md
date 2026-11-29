@@ -72,3 +72,17 @@ Each decision records what was chosen and why. Newest decisions go at the bottom
 | `HISTORY_XSS` | Notes inserted with `dangerouslySetInnerHTML`. Note: a `<script>` tag inserted this way does not run in browsers, so tests should use an `<img src=x onerror=...>` payload or check that the notes text is shown exactly |
 | `NOTES_INPUT_NO_LABEL` | Removes the label **and** the placeholder, because axe accepts a placeholder as an accessible name |
 | Unknown bug id in the cookie | Ignored: the app stays correct |
+
+## D8 - Test suite design (29 Nov 2026)
+
+| Question | Decision | Why |
+|---|---|---|
+| Test data | Every test signs up its own new user (random email); the data is reset once before the suite | Tests never depend on each other or on their order, and a failure in one cannot break another |
+| Pro users in tests | Created through the real API (sign up, then pay with the success card) | The setup uses the same path as a real user; no hidden shortcuts in the app |
+| Direct SQL | Only to check what was saved (run and payment rows) and to set up "only 4 credits left" | The API cannot show row counts, and spending 196 credits through the API would be slow |
+| Switching a seeded bug on | `-Dbug=<ID>`: every API request and every browser session sends the cookie `bug=<ID>` | One switch for the whole suite, the same way the mutation run will use it |
+| Browser login | Tests that are not about logging in put the API token into the `session` cookie | Faster and less flaky; the login form itself is still covered by its own UI test and the BDD flow |
+| Waits | Explicit waits only (`WebDriverWait` on the element a step needs), no implicit waits, no sleeps | Predictable timing; no hidden delays |
+| Order | Tests run one at a time (`parallel="none"`) | One shared app and database; the full suite still runs in about one minute |
+| Library versions | Surefire 3.5.x (3.6 runs TestNG on the JUnit Platform and no longer reads `testng.xml`); Cucumber 7 | Keeps one `testng.xml` for the whole suite; Cucumber 7 is the widely used stable line |
+| Reports | Allure (TestNG results with every API request and response attached, screenshots on UI failures) and the Cucumber HTML report for the BDD steps | Allure's Cucumber plugin together with its TestNG listener would report each scenario twice |
