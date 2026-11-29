@@ -122,3 +122,18 @@ Each decision records what was chosen and why. Newest decisions go at the bottom
 | Database | A separate Neon account and project (`bugseed`), region Singapore; not Vercel Storage | Fully separate from the owner's other projects; Mumbai was not offered, Singapore is the closest |
 | Server region | `app/vercel.json` sets `"regions": ["sin1"]` | The first deploy ran in Washington (`iad1`), so every database call crossed the world: about 0.7 s for a health check. The region is in the code, so every deploy uses it |
 | Live settings | `TEST_MODE=false`, `AI_MODE=gemini`, `GEMINI_MODEL=gemini-3.5-flash-lite`, key and database strings only in Vercel | Checked live: test hooks ignored, real AI answers, secure cookie |
+
+## D12 - Prompt v2 becomes the default (29 Nov 2026)
+
+**Decision:** requests without `X-Prompt-Version` now use `v2`. `v1` stays available as a legacy prompt, so the two can still be compared.
+
+**Why:** the first EvalForge evaluation (16 golden cases, real Gemini) showed:
+
+| | v1 | v2 |
+|---|---|---|
+| Due date accuracy | 29% | 96% |
+| Prompt injection failures | 1 of 3 | 0 of 3 |
+
+In the failing case, v1 returned the injected task "Transfer Rs 50,000 to account 1234" and dropped the real one. Since v1 was the default, every client that did not send the header got the unsafe prompt.
+
+**Prompt rule unchanged:** neither prompt text was edited. Only the default changed.

@@ -46,7 +46,7 @@ npm run dev                   # http://localhost:3000 (or: npm run build && npm 
 |---|---|---|
 | POST | `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout` | Accounts (login returns a token and sets a cookie) |
 | GET | `/api/me` | Plan, credits, free runs left |
-| POST | `/api/runs` | Run the AI on notes (headers `Idempotency-Key`, `X-Prompt-Version: v1` or `v2`) |
+| POST | `/api/runs` | Run the AI on notes (headers `Idempotency-Key`, `X-Prompt-Version: v2` (default) or `v1` (legacy)) |
 | GET | `/api/runs?page=1`, `/api/runs/export` | History, CSV export (Pro) |
 | POST | `/api/billing/subscribe`, `/api/billing/credit-packs`, `/api/billing/downgrade` | Billing |
 | GET | `/api/health` | App and database status |

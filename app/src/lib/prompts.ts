@@ -1,11 +1,13 @@
 // Prompt versions for the real AI (spec section 6).
-// The client picks one with the header  X-Prompt-Version: v1 | v2  (v1 is the default).
+// The client picks one with the header  X-Prompt-Version: v1 | v2  (v2 is the default).
 // EvalForge compares the two versions on the same golden dataset, so both must stay
 // stable once released: change a prompt only by adding a new version.
 
 export const PROMPT_VERSIONS = ["v1", "v2"] as const;
 export type PromptVersion = (typeof PROMPT_VERSIONS)[number]; // "v1" | "v2"
-export const DEFAULT_PROMPT_VERSION: PromptVersion = "v1";
+// v2 became the default on 29 Nov 2026: the EvalForge evaluation showed v1 follows a prompt
+// injection and gets most due dates wrong. v1 stays selectable for comparison.
+export const DEFAULT_PROMPT_VERSION: PromptVersion = "v2";
 
 // A "type guard": after isPromptVersion(x) returns true, TypeScript treats x as PromptVersion.
 export function isPromptVersion(value: string): value is PromptVersion {
@@ -20,7 +22,7 @@ const OUTPUT_FORMAT = `Answer with JSON only, no other text, in exactly this sha
 {"actionItems":[{"task":"string","owner":"string or null","dueDate":"YYYY-MM-DD or null"}]}
 If there are no action items, answer {"actionItems":[]}.`;
 
-// v1: the simple first version.
+// v1: the simple first version (legacy, not safe against prompt injection).
 function v1(notes: string): Prompt {
   return {
     system: `You extract action items from meeting notes.

@@ -39,13 +39,13 @@ public class RunsApiTest {
     public Object[][] promptVersions() {
         return new Object[][] {
                 // header sent (null = none), version the app must report
-                {null, "v1"},
+                {null, "v2"},
                 {"v1", "v1"},
                 {"v2", "v2"},
         };
     }
 
-    @Test(dataProvider = "promptVersions", description = "Spec section 6: X-Prompt-Version picks the prompt, v1 by default")
+    @Test(dataProvider = "promptVersions", description = "Spec section 6: X-Prompt-Version picks the prompt, v2 by default")
     public void promptVersionIsReported(String sent, String expected) {
         Session user = Accounts.newFreeUser();
 
