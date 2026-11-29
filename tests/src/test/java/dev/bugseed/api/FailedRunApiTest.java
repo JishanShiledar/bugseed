@@ -8,6 +8,7 @@ import dev.bugseed.support.Accounts;
 import dev.bugseed.support.RunRequest;
 import dev.bugseed.support.Session;
 import dev.bugseed.support.TestData;
+import java.util.UUID;
 import org.testng.annotations.Test;
 
 /** R7: a failed AI run is never charged and never counts toward the free limit. */
@@ -26,6 +27,21 @@ public class FailedRunApiTest {
                 .body("items[0].status", equalTo("FAILED"))
                 .body("items[0].chargedAs", equalTo("NONE"))
                 .body("items[0].creditsUsed", equalTo(0));
+    }
+
+    @Test(description = "R7 R10: a failed run retried with the same key is charged once, for the success only")
+    public void retryAfterFailureIsChargedOnce() {
+        Session pro = Accounts.newProUser();
+        String key = UUID.randomUUID().toString();
+        String notes = TestData.notesOfLength(2000); // costs 2 credits
+
+        RunRequest.as(pro).notes(notes).key(key).aiFails().send().then().statusCode(502);
+        RunRequest.as(pro).notes(notes).key(key).send().then()
+                .statusCode(201)
+                .body("creditsUsed", equalTo(2))
+                .body("creditsLeft", equalTo(198));
+
+        assertThat(Accounts.credits(pro)).isEqualTo(198);
     }
 
     @Test(description = "R7: failed Free runs do not use up the 5 free runs")

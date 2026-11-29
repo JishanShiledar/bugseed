@@ -30,6 +30,19 @@ public class HistoryUiTest extends BaseUiTest {
         assertThat(history.pageVariable("bugseedXss")).as("script from notes ran").isNull();
     }
 
+    @Test(description = "R16: HTML tags in notes (bold, links) appear as typed, not as formatting")
+    public void markupInNotesIsNotRendered() {
+        String notes = "<b>Q4</b> plan, see <a href=\"https://example.com\">this link</a>";
+        Session user = Accounts.newFreeUser();
+        RunRequest.as(user).notes(notes).send().then().statusCode(201);
+        Browser.logIn(driver, user);
+
+        HistoryPage history = new HistoryPage(driver).open();
+
+        assertThat(history.notesShown()).containsExactly(notes);
+        assertThat(history.elementsInsideNotes()).as("HTML elements created from notes").isZero();
+    }
+
     @Test(description = "R15: the second page shows the runs the first page did not")
     public void secondPageShowsTheRest() {
         Session pro = Accounts.newProUser();
