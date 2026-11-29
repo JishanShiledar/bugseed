@@ -16,6 +16,10 @@
 
 The latest bug-kill report is on the [Mutation run](https://github.com/JishanShiledar/bugseed/actions/workflows/mutation.yml) page: open the newest run and read its summary.
 
+![NoteMind demo: sign up, paste notes, real Gemini action items, history, upgrade to Pro with GST receipt, bug Lab](documentation/images/notemind-demo.gif)
+
+*NoteMind on the live site: sign up, run notes through Gemini, history, upgrade to Pro (₹299 + ₹53.82 GST), and the Lab page that switches the seeded bugs.*
+
 ---
 
 ## The idea
@@ -154,6 +158,10 @@ bash scripts/run-mutation.sh      # every bug, then the bug-kill report
 | [`tests/`](tests/README.md) | Java test suite and the mutation tools |
 | [`documentation/`](documentation/) | [The spec](documentation/finalized-specs-for-bugseed.md) (rules R1 to R20, the test basis) and the [decision log](documentation/decisions.md) |
 | [`.github/`](.github/) | CI, the mutation run, and the shared app setup |
+
+## Related project: EvalForge
+
+BugSeed tests the product **around** the AI: limits, credits, billing. [EvalForge](https://github.com/JishanShiledar/evalforge) tests the **AI answers** themselves, with a golden dataset, accuracy thresholds, prompt-injection and consistency checks. Its first evaluation found that prompt v1 followed an injected instruction and got only 29% of due dates right. NoteMind's default was then switched to v2 ([decision D12](documentation/decisions.md)). See the [results page](https://jishanshiledar.github.io/evalforge/).
 
 ## Author
 
