@@ -133,7 +133,10 @@ export async function POST(request: NextRequest) {
       let actionItems: ActionItem[];
       try {
         actionItems = await extractActionItems(notes, request, promptVersion, now);
-      } catch {
+      } catch (error) {
+        // Server log only (Vercel > Logs). The messages from ai.ts / gemini.ts hold just
+        // the reason, such as "Gemini answered HTTP 429", never the notes or the key.
+        console.error(`[ai] run failed (prompt ${promptVersion}): ${(error as Error).message}`);
         // Seeded bug CHARGE_ON_FAILURE: the failed run is charged anyway (breaks R7).
         const chargeAnyway = isBugOn(request, "CHARGE_ON_FAILURE") && cost > 0;
         await tx.run.create({
