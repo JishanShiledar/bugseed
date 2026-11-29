@@ -1,0 +1,41 @@
+# Shared by ci.yml and mutation.yml: builds NoteMind, starts it in the background
+# (test mode, settings from the job's env), and sets up Java for the test suite.
+# The job must check out the repo and provide a Postgres service first.
+name: Start NoteMind
+description: Build and start NoteMind in test mode, then set up Java 21 and Maven
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: app/package-lock.json
+
+    - name: Install app dependencies
+      shell: bash
+      working-directory: app
+      run: npm ci
+
+    - name: Create database tables
+      shell: bash
+      working-directory: app
+      run: npx prisma migrate deploy
+
+    - name: Build app
+      shell: bash
+      working-directory: app
+      run: npm run build
+
+    # Keeps running for the rest of the job; the suite waits for /api/health before it starts.
+    - name: Start app
+      shell: bash
+      working-directory: app
+      run: nohup npm start > "$RUNNER_TEMP/app.log" 2>&1 &
+
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 21
+        cache: maven
