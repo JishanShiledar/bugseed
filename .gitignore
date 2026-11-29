@@ -13,6 +13,7 @@ out/
 target/
 allure-results/
 allure-report/
+.allure/
 
 # IDE / OS
 .idea/
